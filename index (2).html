@@ -1,0 +1,276 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>SMMC Guinayang E-Room Tracker</title>
+  <style>
+    :root{
+      --navy-1:#001f3f;
+      --navy-2:#003a6b;
+      --accent:#00c2ff;
+      --muted:#a9c6d8;
+      --card:#07263f;
+      --radius:12px;
+      font-family: Inter, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+    }
+    *{box-sizing:border-box}
+    body{margin:0;background:linear-gradient(180deg,var(--navy-1),#021c2f 60%);color:#e6f7ff;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px}
+    .container{width:1100px;max-width:100%;background:rgba(255,255,255,0.02);border-radius:18px;padding:28px;box-shadow:0 10px 30px rgba(2,8,23,0.7);backdrop-filter:blur(6px)}
+    header{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px}
+    .brand{display:flex;gap:12px;align-items:center}
+    .logo{width:56px;height:56px;border-radius:10px;background:linear-gradient(135deg,var(--navy-2),var(--navy-1));display:flex;align-items:center;justify-content:center;font-weight:700;font-size:20px;color:var(--accent)}
+    h1{font-size:20px;margin:0}
+    p.lead{margin:0;color:var(--muted);font-size:13px}
+    .main{display:grid;grid-template-columns:320px 1fr;gap:18px}
+    .card{background:var(--card);border-radius:var(--radius);padding:16px}
+    label{font-size:13px;color:var(--muted);display:block;margin-top:6px;margin-bottom:4px}
+    input[type=text],input[type=password],input[type=datetime-local],select{padding:10px;border-radius:8px;border:1px solid rgba(255,255,255,0.04);background:transparent;color:inherit;width:100%}
+    .btn{display:inline-block;padding:10px 14px;border-radius:10px;border:none;background:var(--accent);color:#002033;font-weight:700;cursor:pointer;width:100%;margin-top:8px}
+    .btn.ghost{background:transparent;border:1px solid rgba(255,255,255,0.06);color:var(--muted)}
+    .room-list{display:flex;flex-direction:column;gap:12px}
+    .room{display:flex;align-items:center;justify-content:space-between;padding:12px;border-radius:10px;background:rgba(255,255,255,0.02);border:1px solid rgba(255,255,255,0.03)}
+    .chip{padding:6px 8px;border-radius:8px;font-weight:700}
+    .chip.available{background:rgba(40,199,111,0.12);color:#28c76f;border:1px solid rgba(40,199,111,0.12)}
+    .chip.occupied{background:rgba(255,107,107,0.08);color:#ff6b6b;border:1px solid rgba(255,107,107,0.06)}
+    .muted{color:var(--muted)}
+    footer{margin-top:14px;color:var(--muted);font-size:13px;text-align:center}
+    @media(max-width:880px){.main{grid-template-columns:1fr;}.container{padding:18px}}
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="brand">
+        <div class="logo">ER</div>
+        <div>
+          <h1>SMMC Guinayang E-Room Tracker</h1>
+          <p class="lead">Track available rooms, occupied rooms, and special facilities</p>
+        </div>
+      </div>
+      <div id="user-area" class="muted">Please log in</div>
+    </header>
+
+    <div class="main">
+      <aside>
+        <div id="login-panel" class="card login">
+          <h3 style="margin-top:0">Student Login</h3>
+          <div class="input">
+            <label for="studentNo">Student No.</label>
+            <input id="studentNo" type="text" placeholder="24-17439" />
+          </div>
+          <div class="input">
+            <label for="password">Password</label>
+            <input id="password" type="password" placeholder="password" />
+          </div>
+          <button id="loginBtn" class="btn">Log in</button>
+        </div>
+
+        <div id="controls" class="card" style="margin-top:12px;display:none">
+          <strong>Filters</strong>
+          <select id="filterStatus" style="margin-top:8px">
+            <option value="all">All rooms</option>
+            <option value="available">Available</option>
+            <option value="occupied">Occupied</option>
+          </select>
+          <input id="searchRoom" type="text" placeholder="Search room name or code" style="margin-top:8px" />
+          <button id="logoutBtn" class="btn ghost" style="margin-top:10px">Logout</button>
+        </div>
+
+        <div id="schedule-panel" class="card" style="margin-top:12px;display:none">
+          <h3 style="margin-top:0">Add Room Schedule</h3>
+          <label for="schedRoom">Room</label>
+          <select id="schedRoom"></select>
+
+          <label for="schedTitle">Activity Title</label>
+          <input id="schedTitle" type="text" placeholder="Enter activity title" />
+
+          <label for="schedSection">Section</label>
+          <input id="schedSection" type="text" placeholder="Enter section (e.g., 2A, STEM-12)" />
+
+          <label for="schedFaculty">Faculty Assigned</label>
+          <input id="schedFaculty" type="text" placeholder="Enter faculty name" />
+
+          <label for="schedStart">Start Time</label>
+          <input id="schedStart" type="datetime-local" />
+
+          <label for="schedEnd">End Time</label>
+          <input id="schedEnd" type="datetime-local" />
+
+          <button id="addScheduleBtn" class="btn">Add Schedule</button>
+        </div>
+      </aside>
+
+      <section>
+        <div id="board" class="card">
+          <h3 style="margin-top:0">Rooms</h3>
+          <div id="roomList" class="room-list" style="margin-top:12px;min-height:240px"></div>
+        </div>
+        <footer>Demo system — client-side only. Open the HTML in your browser to try it.</footer>
+      </section>
+    </div>
+  </div>
+
+  <script>
+    // Demo credentials
+    const validStudents = [
+      {password: 'smmc12345', name: 'Athina Robles'}
+    ];
+
+    // Only 4 rooms (one per floor)
+    const rooms = [
+      {id: "F1R1", name: "Floor 1 Room 1", capacity:30, occupied:false, schedules:[]},
+      {id: "F2R1", name: "Floor 2 Room 1", capacity:30, occupied:false, schedules:[]},
+      {id: "F3R1", name: "Floor 3 Room 1", capacity:30, occupied:false, schedules:[]},
+      {id: "F4R1", name: "Floor 4 Room 1", capacity:30, occupied:false, schedules:[]}
+    ];
+
+    // Helpers
+    function qs(sel){ return document.querySelector(sel); }
+    const roomListEl = qs('#roomList');
+
+    function renderRooms(){
+      const filter = qs('#filterStatus').value;
+      const q = qs('#searchRoom').value.trim().toLowerCase();
+      roomListEl.innerHTML = '';
+      const filtered = rooms.filter(r=>{
+        if(filter==='available' && r.occupied) return false;
+        if(filter==='occupied' && !r.occupied) return false;
+        if(q && !(r.id.toLowerCase().includes(q) || r.name.toLowerCase().includes(q))) return false;
+        return true;
+      });
+      if(filtered.length===0){ roomListEl.innerHTML = '<div class="muted">No rooms found.</div>'; return; }
+      filtered.forEach(r=>{
+        const div = document.createElement('div'); div.className='room';
+        let schedInfo = '';
+        if(r.schedules.length>0){
+          schedInfo = `<div style='font-size:12px;color:var(--muted)'>Scheduled:<br>${r.schedules.map(s=>`${s.title} — ${s.section} — ${s.faculty} — ${s.start} to ${s.end}`).join('<br>')}</div>`;
+        } else {
+          schedInfo = `<div style='font-size:12px;color:var(--muted)'>No scheduled activities</div>`;
+        }
+        div.innerHTML = `<div><strong>${r.id}</strong> — ${r.name}<br>${schedInfo}</div><div class='chip ${r.occupied?'occupied':'available'}'>${r.occupied?'Occupied':'Available'}</div>`;
+        roomListEl.appendChild(div);
+      });
+    }
+
+    function doLogin(sn,pw){
+      const user = validStudents.find(s=>s.studentNo===sn && s.password===pw);
+      if(user){ sessionStorage.setItem('er_user', JSON.stringify(user)); onAuthChange(true); return true; }
+      return false;
+    }
+
+    function doLogout(){ sessionStorage.removeItem('er_user'); onAuthChange(false); }
+
+    function onAuthChange(loggedIn){
+      const userArea = qs('#user-area');
+      const loginPanel = qs('#login-panel');
+      const controls = qs('#controls');
+      const schedulePanel = qs('#schedule-panel');
+      if(loggedIn){
+        const user = JSON.parse(sessionStorage.getItem('er_user'));
+        userArea.textContent = `${user.name} — ${user.studentNo}`;
+        loginPanel.style.display = 'none';
+        controls.style.display = 'block';
+        schedulePanel.style.display = 'block';
+        populateRoomOptions();
+        renderRooms();
+      } else {
+        userArea.textContent = 'Please log in';
+        loginPanel.style.display = 'block';
+        controls.style.display = 'none';
+        schedulePanel.style.display = 'none';
+        renderRooms();
+      }
+    }
+
+    function populateRoomOptions(){
+      const sel = qs('#schedRoom');
+      sel.innerHTML = rooms.map(r=>`<option value='${r.id}'>${r.id} — ${r.name}</option>`).join('');
+    }
+
+    // Events
+    qs('#loginBtn').addEventListener('click', ()=>{
+      const sn = qs('#studentNo').value.trim();
+      const pw = qs('#password').value;
+      if(!sn || !pw){ alert('Please enter student number and password'); return; }
+      if(!doLogin(sn,pw)){ alert('Invalid credentials'); }
+    });
+
+    qs('#logoutBtn').addEventListener('click', doLogout);
+    qs('#filterStatus').addEventListener('change', renderRooms);
+    qs('#searchRoom').addEventListener('input', ()=>setTimeout(renderRooms, 120));
+
+    qs('#addScheduleBtn').addEventListener('click', ()=>{
+      const rid = qs('#schedRoom').value;
+      const title = qs('#schedTitle').value.trim();
+      const section = qs('#schedSection').value.trim();
+      const faculty = qs('#schedFaculty').value.trim();
+      const start = qs('#schedStart').value;
+      const end = qs('#schedEnd').value;
+      if(!rid || !title || !start || !end || !section || !faculty){ alert('Please fill out all schedule fields'); return; }
+      const room = rooms.find(r=>r.id===rid);
+      room.schedules.push({title,section,faculty,start,end});
+      // Optionally mark occupied when a schedule exists
+      room.occupied = true;
+      alert('Schedule added successfully!');
+      renderRooms();
+      qs('#schedTitle').value=''; qs('#schedSection').value=''; qs('#schedFaculty').value=''; qs('#schedStart').value=''; qs('#schedEnd').value='';
+    });
+
+    // Initial render & restore session
+    renderRooms();
+    if(sessionStorage.getItem('er_user')) onAuthChange(true);
+  </script>
+  <!-- Firebase -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.11.0/firebase-app.js";
+    import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.11.0/firebase-auth.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyCz_4o9NtjYAHp32EUrA4NFhZLDDopKSk4",
+      authDomain: "smmc-eroom.firebaseapp.com",
+      projectId: "smmc-eroom",
+      storageBucket: "smmc-eroom.firebasestorage.app",
+      messagingSenderId: "251853866261",
+      appId: "1:251853866261:web:00c1a3f3cf7c17c9d3951c",
+      measurementId: "G-X4571LNDEN"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+
+    // Replace login button
+    document.getElementById('loginBtn').onclick = async () => {
+      const studentNo = document.getElementById('studentNo').value.trim();
+      const email = studentNo + '@smmc.com';
+      const password = document.getElementById('password').value.trim();
+      if(!email || !password) return alert("Enter email and password");
+      try {
+        await signInWithEmailAndPassword(auth, email, password);
+      } catch (err) {
+        alert("Login Failed: " + err.message);
+      }
+    };
+
+    // Replace logout
+    document.getElementById('logoutBtn').onclick = async () => {
+      await signOut(auth);
+    };
+
+    // Update UI on Auth Change
+    onAuthStateChanged(auth, (user) => {
+      if(user){
+        document.getElementById('user-area').textContent = user.email;
+        document.getElementById('login-panel').style.display = 'none';
+        document.getElementById('controls').style.display = 'block';
+        document.getElementById('schedule-panel').style.display = 'block';
+      } else {
+        document.getElementById('user-area').textContent = 'Please log in';
+        document.getElementById('login-panel').style.display = 'block';
+        document.getElementById('controls').style.display = 'none';
+        document.getElementById('schedule-panel').style.display = 'none';
+      }
+    });
+  </script>
+</body>
+</html>
